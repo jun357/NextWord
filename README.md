@@ -1,12 +1,12 @@
-# NextWord
-Structure-Aware Synthetic Data Generation for Compositional Intent–Target Action Matching
+Class Decomposition Using Synthetic Labeling and Its Limitations
+LLM으로 생성한 합성 라벨과 의미 단위 분해(Intent, Target, Context 등)를 활용해 세분화 텍스트 분류를 시도하고, 그 구조적 한계와 추가 실험 결과를 정리한 저장소입니다.
 
-1.Intent–Target factorization
+Motivation & Approach
+비정형 텍스트의 세분화 분류에서는 의미적으로 유사한 클래스 간 경계가 모호합니다. 초기에는 텍스트 게임의 Parser처럼 입력에서 핵심 요소를 추출해 계층적으로 분류하려 했으나, 상위 단계 오류 전파를 줄이기 위해 다중 요소(분해/앙상블) 접근으로 발전시켰습니다.
 
-2.LLM-generated full / intent-only / target-only examples
+Key Findings (BANKING77)
+메인 실험에서 비교 모델(90.13%) 대비 제안 모델은 비학습 70.39~71.23%, 학습 후 77.08~77.11% 수준을 기록했습니다.
 
-3.intent-conflict / target-conflict hard negatives
+서브 모델 제거, 로짓 합 vs 확률 합, 라벨 조합 변경, 합성 데이터 추가, 분해 축 수(2종·3종·4종) 변경 실험을 통해 분해 구조의 한계와 수렴 특성을 분석했습니다.
 
-4.positive-negative lexical evidence matching
-
-5.explicitness/ambiguity-aware action selection
+세부 라벨·속성 간 잔여 연관성(예: 특정 대상 토큰이 특정 의도 점수를 끌어올리는 편향)이 추론 품질에 미치는 한계를 확인했습니다.
