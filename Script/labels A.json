@@ -1,0 +1,465 @@
+
+{
+  "activate_my_card": {
+    "intend": "Activate",
+    "target": "Card",
+    "context": "CardManagement",
+    "qualifier": "Activation"
+  },
+  "age_limit": {
+    "intend": "Check",
+    "target": "Eligibility",
+    "context": "AccountEligibility",
+    "qualifier": "AgeRestriction"
+  },
+  "apple_pay_or_google_pay": {
+    "intend": "SetUp",
+    "target": "MobileWallet",
+    "context": "MobilePayment",
+    "qualifier": "WalletIntegration"
+  },
+  "atm_support": {
+    "intend": "Check",
+    "target": "ATM",
+    "context": "CashWithdrawal",
+    "qualifier": "Availability"
+  },
+  "automatic_top_up": {
+    "intend": "SetUp",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "Automatic"
+  },
+  "balance_not_updated_after_bank_transfer": {
+    "intend": "Resolve",
+    "target": "Balance",
+    "context": "AccountFunding",
+    "qualifier": "BankTransferNotReflected"
+  },
+  "balance_not_updated_after_cheque_or_cash_deposit": {
+    "intend": "Resolve",
+    "target": "Balance",
+    "context": "AccountFunding",
+    "qualifier": "CashOrChequeNotReflected"
+  },
+  "beneficiary_not_allowed": {
+    "intend": "Resolve",
+    "target": "Beneficiary",
+    "context": "MoneyTransfer",
+    "qualifier": "RecipientRestriction"
+  },
+  "cancel_transfer": {
+    "intend": "Cancel",
+    "target": "Transfer",
+    "context": "MoneyTransfer",
+    "qualifier": "Cancellation"
+  },
+  "card_about_to_expire": {
+    "intend": "Check",
+    "target": "Card",
+    "context": "CardManagement",
+    "qualifier": "Expiration"
+  },
+  "card_acceptance": {
+    "intend": "Check",
+    "target": "Card",
+    "context": "CardPayment",
+    "qualifier": "MerchantAcceptance"
+  },
+  "card_arrival": {
+    "intend": "Check",
+    "target": "Card",
+    "context": "CardDelivery",
+    "qualifier": "Arrival"
+  },
+  "card_delivery_estimate": {
+    "intend": "Estimate",
+    "target": "Card",
+    "context": "CardDelivery",
+    "qualifier": "DeliveryTime"
+  },
+  "card_linking": {
+    "intend": "Link",
+    "target": "Card",
+    "context": "CardManagement",
+    "qualifier": "CardAssociation"
+  },
+  "card_not_working": {
+    "intend": "Resolve",
+    "target": "Card",
+    "context": "CardManagement",
+    "qualifier": "Malfunction"
+  },
+  "card_payment_fee_charged": {
+    "intend": "Understand",
+    "target": "Card",
+    "context": "CardPayment",
+    "qualifier": "Fee"
+  },
+  "card_payment_not_recognised": {
+    "intend": "Report",
+    "target": "Card",
+    "context": "CardPayment",
+    "qualifier": "UnrecognisedTransaction"
+  },
+  "card_payment_wrong_exchange_rate": {
+    "intend": "Resolve",
+    "target": "Card",
+    "context": "CardPayment",
+    "qualifier": "IncorrectExchangeRate"
+  },
+  "card_swallowed": {
+    "intend": "Resolve",
+    "target": "Card",
+    "context": "ATMService",
+    "qualifier": "CardRetention"
+  },
+  "cash_withdrawal_charge": {
+    "intend": "Understand",
+    "target": "CashWithdrawal",
+    "context": "ATMService",
+    "qualifier": "Fee"
+  },
+  "cash_withdrawal_not_recognised": {
+    "intend": "Report",
+    "target": "CashWithdrawal",
+    "context": "ATMService",
+    "qualifier": "UnrecognisedTransaction"
+  },
+  "change_pin": {
+    "intend": "Change",
+    "target": "PIN",
+    "context": "CardSecurity",
+    "qualifier": "PINModification"
+  },
+  "compromised_card": {
+    "intend": "Secure",
+    "target": "Card",
+    "context": "CardSecurity",
+    "qualifier": "Compromised"
+  },
+  "contactless_not_working": {
+    "intend": "Resolve",
+    "target": "ContactlessPayment",
+    "context": "CardPayment",
+    "qualifier": "Malfunction"
+  },
+  "country_support": {
+    "intend": "Check",
+    "target": "Country",
+    "context": "GeographicAvailability",
+    "qualifier": "CountrySupport"
+  },
+  "declined_card_payment": {
+    "intend": "Resolve",
+    "target": "Card",
+    "context": "CardPayment",
+    "qualifier": "Declined"
+  },
+  "declined_cash_withdrawal": {
+    "intend": "Resolve",
+    "target": "CashWithdrawal",
+    "context": "ATMService",
+    "qualifier": "Declined"
+  },
+  "declined_transfer": {
+    "intend": "Resolve",
+    "target": "Transfer",
+    "context": "MoneyTransfer",
+    "qualifier": "Declined"
+  },
+  "direct_debit_payment_not_recognised": {
+    "intend": "Report",
+    "target": "DirectDebit",
+    "context": "RecurringPayment",
+    "qualifier": "UnrecognisedTransaction"
+  },
+  "disposable_card_limits": {
+    "intend": "Check",
+    "target": "VirtualCard",
+    "context": "CardManagement",
+    "qualifier": "DisposableCardLimits"
+  },
+  "edit_personal_details": {
+    "intend": "Edit",
+    "target": "PersonalDetails",
+    "context": "AccountManagement",
+    "qualifier": "ProfileModification"
+  },
+  "exchange_charge": {
+    "intend": "Understand",
+    "target": "CurrencyExchange",
+    "context": "CurrencyManagement",
+    "qualifier": "ExchangeFee"
+  },
+  "exchange_rate": {
+    "intend": "Check",
+    "target": "CurrencyExchange",
+    "context": "CurrencyManagement",
+    "qualifier": "RateInquiry"
+  },
+  "exchange_via_app": {
+    "intend": "Exchange",
+    "target": "Currency",
+    "context": "CurrencyManagement",
+    "qualifier": "InAppExchange"
+  },
+  "extra_charge_on_statement": {
+    "intend": "Investigate",
+    "target": "Statement",
+    "context": "TransactionManagement",
+    "qualifier": "UnexpectedCharge"
+  },
+  "failed_transfer": {
+    "intend": "Resolve",
+    "target": "Transfer",
+    "context": "MoneyTransfer",
+    "qualifier": "Failed"
+  },
+  "fiat_currency_support": {
+    "intend": "Check",
+    "target": "FiatCurrency",
+    "context": "CurrencyManagement",
+    "qualifier": "CurrencyAvailability"
+  },
+  "get_disposable_virtual_card": {
+    "intend": "Get",
+    "target": "VirtualCard",
+    "context": "CardManagement",
+    "qualifier": "Disposable"
+  },
+  "get_physical_card": {
+    "intend": "Get",
+    "target": "PhysicalCard",
+    "context": "CardManagement",
+    "qualifier": "PhysicalCardAcquisition"
+  },
+  "getting_spare_card": {
+    "intend": "Get",
+    "target": "Card",
+    "context": "CardManagement",
+    "qualifier": "ReplacementOrSpare"
+  },
+  "getting_virtual_card": {
+    "intend": "Get",
+    "target": "VirtualCard",
+    "context": "CardManagement",
+    "qualifier": "VirtualCardAcquisition"
+  },
+  "lost_or_stolen_card": {
+    "intend": "Report",
+    "target": "Card",
+    "context": "CardSecurity",
+    "qualifier": "LostOrStolen"
+  },
+  "lost_or_stolen_phone": {
+    "intend": "Report",
+    "target": "Phone",
+    "context": "AccountSecurity",
+    "qualifier": "LostOrStolen"
+  },
+  "order_physical_card": {
+    "intend": "Order",
+    "target": "PhysicalCard",
+    "context": "CardManagement",
+    "qualifier": "PhysicalCardOrder"
+  },
+  "passcode_forgotten": {
+    "intend": "Recover",
+    "target": "Passcode",
+    "context": "AccountSecurity",
+    "qualifier": "Forgotten"
+  },
+  "pending_card_payment": {
+    "intend": "Check",
+    "target": "Card",
+    "context": "CardPayment",
+    "qualifier": "Pending"
+  },
+  "pending_cash_withdrawal": {
+    "intend": "Check",
+    "target": "CashWithdrawal",
+    "context": "ATMService",
+    "qualifier": "Pending"
+  },
+  "pending_top_up": {
+    "intend": "Check",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "Pending"
+  },
+  "pending_transfer": {
+    "intend": "Check",
+    "target": "Transfer",
+    "context": "MoneyTransfer",
+    "qualifier": "Pending"
+  },
+  "pin_blocked": {
+    "intend": "Unblock",
+    "target": "PIN",
+    "context": "CardSecurity",
+    "qualifier": "Blocked"
+  },
+  "receiving_money": {
+    "intend": "Receive",
+    "target": "Money",
+    "context": "AccountFunding",
+    "qualifier": "IncomingPayment"
+  },
+  "Refund_not_showing_up": {
+    "intend": "Resolve",
+    "target": "Refund",
+    "context": "RefundManagement",
+    "qualifier": "Missing"
+  },
+  "request_refund": {
+    "intend": "Request",
+    "target": "Refund",
+    "context": "RefundManagement",
+    "qualifier": "RefundRequest"
+  },
+  "reverted_card_payment?": {
+    "intend": "Understand",
+    "target": "Card",
+    "context": "CardPayment",
+    "qualifier": "Reverted"
+  },
+  "supported_cards_and_currencies": {
+    "intend": "Check",
+    "target": "PaymentMethod",
+    "context": "PaymentCompatibility",
+    "qualifier": "SupportedMethods"
+  },
+  "terminate_account": {
+    "intend": "Terminate",
+    "target": "Account",
+    "context": "AccountManagement",
+    "qualifier": "AccountClosure"
+  },
+  "top_up_by_bank_transfer_charge": {
+    "intend": "Understand",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "BankTransferFee"
+  },
+  "top_up_by_card_charge": {
+    "intend": "Understand",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "CardFee"
+  },
+  "top_up_by_cash_or_cheque": {
+    "intend": "TopUp",
+    "target": "Account",
+    "context": "AccountFunding",
+    "qualifier": "CashOrCheque"
+  },
+  "top_up_failed": {
+    "intend": "Resolve",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "Failed"
+  },
+  "top_up_limits": {
+    "intend": "Check",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "Limits"
+  },
+  "top_up_reverted": {
+    "intend": "Resolve",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "Reverted"
+  },
+  "topping_up_by_card": {
+    "intend": "TopUp",
+    "target": "Account",
+    "context": "AccountFunding",
+    "qualifier": "CardFunding"
+  },
+  "transaction_charged_twice": {
+    "intend": "Resolve",
+    "target": "Transaction",
+    "context": "TransactionManagement",
+    "qualifier": "DuplicateCharge"
+  },
+  "transfer_fee_charged": {
+    "intend": "Understand",
+    "target": "Transfer",
+    "context": "MoneyTransfer",
+    "qualifier": "TransferFee"
+  },
+  "transfer_into_account": {
+    "intend": "Transfer",
+    "target": "Account",
+    "context": "MoneyTransfer",
+    "qualifier": "IncomingTransfer"
+  },
+  "transfer_not_received_by_recipient": {
+    "intend": "Resolve",
+    "target": "Transfer",
+    "context": "MoneyTransfer",
+    "qualifier": "NotReceived"
+  },
+  "transfer_timing": {
+    "intend": "Check",
+    "target": "Transfer",
+    "context": "MoneyTransfer",
+    "qualifier": "ProcessingTime"
+  },
+  "unable_to_verify_identity": {
+    "intend": "Resolve",
+    "target": "IdentityVerification",
+    "context": "IdentityManagement",
+    "qualifier": "VerificationFailure"
+  },
+  "verify_my_identity": {
+    "intend": "Verify",
+    "target": "Identity",
+    "context": "IdentityManagement",
+    "qualifier": "IdentityVerification"
+  },
+  "verify_source_of_funds": {
+    "intend": "Verify",
+    "target": "SourceOfFunds",
+    "context": "Compliance",
+    "qualifier": "FundsVerification"
+  },
+  "verify_top_up": {
+    "intend": "Verify",
+    "target": "TopUp",
+    "context": "AccountFunding",
+    "qualifier": "FundingVerification"
+  },
+  "virtual_card_not_working": {
+    "intend": "Resolve",
+    "target": "VirtualCard",
+    "context": "CardManagement",
+    "qualifier": "Malfunction"
+  },
+  "visa_or_mastercard": {
+    "intend": "Check",
+    "target": "CardNetwork",
+    "context": "PaymentCompatibility",
+    "qualifier": "NetworkCompatibility"
+  },
+  "why_verify_identity": {
+    "intend": "Understand",
+    "target": "IdentityVerification",
+    "context": "IdentityManagement",
+    "qualifier": "VerificationPurpose"
+  },
+  "wrong_amount_of_cash_received": {
+    "intend": "Report",
+    "target": "CashWithdrawal",
+    "context": "ATMService",
+    "qualifier": "IncorrectAmount"
+  },
+  "wrong_exchange_rate_for_cash_withdrawal": {
+    "intend": "Resolve",
+    "target": "CashWithdrawal",
+    "context": "ATMService",
+    "qualifier": "IncorrectExchangeRate"
+  }
+}

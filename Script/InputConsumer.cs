@@ -2,6 +2,7 @@ using NaturalLanguageActionClassifier;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -17,10 +18,10 @@ public class TestResult
 public interface ITrain
 {
     public bool WasPreTrained { get; }
-    public void Train(ActionDatabase database);
+    //public void Train(ActionDatabase database);
     public void AutoFit(List<TrainingSample> trainSamples, List<TrainingSample> validationSamples, List<string> ids, Dictionary<string, int> dict);
     public (string, string[], double) Predict(string input, int top = 5);
-    public void LoadModel(ActionDatabase database);
+    //public void LoadModel(ActionDatabase database);
     public TestResult Test(List<TrainingSample> testSamples);
 }
 
@@ -28,6 +29,7 @@ public class InputConsumer : MonoBehaviour
 {
     [SerializeField] private TMP_InputField input;
     [Header("JSON")] public TextAsset actionJson;
+    //[Header("JSON")] public TextAsset isolatedJson;
     [Header("CSV")] public TextAsset actionCsv_Train;
     [Header("CSV")] public TextAsset actionCsv_Test;
     [SerializeField] private UsedModel usedModel;
@@ -39,40 +41,96 @@ public class InputConsumer : MonoBehaviour
     private void Awake()
     {
         usedModel.OnModelLoad += AutoFitAndTest;
+        //AutoFitAndTest();
     }
 
     private void AutoFitAndTest()
     {
+        Application.SetStackTraceLogType(
+                LogType.Log,
+                StackTraceLogType.None
+            );
+
+        /*if (usedModel.Model == null)
+        {
+            List<TrainingSample> samples = CSVReader.ReadCSV(actionCsv_Train);
+
+                var groupedSamples = samples.GroupBy(x => x.Action);
+
+                foreach (var group in groupedSamples)
+                {
+                    Debug.Log($"===== ID: {group.Key} =====");
+
+                    foreach (var sample in group.Take(2))
+                    {
+                        Debug.Log(sample.Text);
+                    }
+                }
+            return;
+        }*/
+
+        /*if (isolatedJson != null && usedModel.Model is StatisticalMatcher statisticalMatcher)
+        {
+            var isolatedSamples = new Dictionary<(SlotFeature, string), IsolatedSample>();
+            var pairs = JsonConvert.DeserializeObject<Dictionary<SlotFeature, Dictionary<string, string[]>>>(isolatedJson.text);
+            foreach ((SlotFeature feature, var dict) in pairs)
+            {
+                foreach ((string label, string[] positives) in dict)
+                {
+                    Dictionary<string, float> charTF = new();
+                    Dictionary<string, float> wordTF = new();
+                    int count = 0;
+                    foreach (string positive in positives)
+                    {
+                        var charFRQ = FeatureScorer.ExtractCharacterNGrams(positive);
+                        var wordFRQ = FeatureScorer.TokenizeWords(positive);
+                        FeatureScorer.PopulateTF(charTF, charFRQ);
+                        FeatureScorer.PopulateTF(wordTF, wordFRQ);
+                        count++;
+                    }
+                    isolatedSamples[(feature, label)] = new IsolatedSample()
+                    {
+                        slotFeature = feature,
+                        label = label,
+                        charFRQ = charTF,
+                        wordFRQ = wordTF,
+                        count = count
+                    };
+                }
+            }
+
+            statisticalMatcher.isolatedSamples = isolatedSamples;
+        }*/
+
         if (actionCsv_Train != null)
         {
-            List<TrainingSample> samples =
-                CSVReader.ReadCSV(actionCsv_Train);
+            List<TrainingSample> samples = CSVReader.ReadCSV(actionCsv_Train);
 
-            //var (trainSamples, validationSamples) = samples.Split(seed, 0.15f);
+            var (trainSamples, validationSamples) = samples.Split(seed, 0.15f);
 
-            var (trainSamples, validationSamples) = (samples, new List<TrainingSample>());
+            //var (trainSamples, validationSamples) = (samples, new List<TrainingSample>());
 
             List<string> ids = samples.FillActions();
             Dictionary<string, int> dict = ids.ToDictionary();
 
             usedModel.Model.AutoFit(
-                trainSamples,
-                validationSamples,
-                ids,
-                dict);
+            trainSamples,
+            validationSamples,
+            ids,
+            dict);
         }
 
         if (actionCsv_Test != null)
         {
             List<TrainingSample> testSamples = CSVReader.ReadCSV(actionCsv_Test);
 
-            /*if (usedModel.Model is StatisticalMatcher statisticalMatcher)
+            /*if (usedModel.Model is StatisticalMatcher statisticalMatcher2)
             {
-                var eval = statisticalMatcher.Test2(testSamples);
-                statisticalMatcher.PrintTopConfusions(eval, SlotFeature.Intend);
-                statisticalMatcher.PrintTopConfusions(eval, SlotFeature.Target);
-                statisticalMatcher.PrintTopConfusions(eval, SlotFeature.Context);
-                statisticalMatcher.PrintTopConfusions(eval, SlotFeature.Action);
+                var eval = statisticalMatcher2.Test2(testSamples);
+                statisticalMatcher2.PrintTopConfusions(eval, SlotFeature.Intend);
+                statisticalMatcher2.PrintTopConfusions(eval, SlotFeature.Target);
+                statisticalMatcher2.PrintTopConfusions(eval, SlotFeature.Context);
+                statisticalMatcher2.PrintTopConfusions(eval, SlotFeature.Action);
                 return;
             }*/
 
@@ -104,7 +162,7 @@ public class InputConsumer : MonoBehaviour
             return;
         }
 
-        ActionDatabase database = JsonConvert.DeserializeObject<ActionDatabase>(actionJson.text);
+        /*ActionDatabase database = JsonConvert.DeserializeObject<ActionDatabase>(actionJson.text);
 
         if (usedModel.Model.WasPreTrained)
         {
@@ -112,7 +170,7 @@ public class InputConsumer : MonoBehaviour
             return;
         }
 
-        usedModel.Model.Train(database);
+        usedModel.Model.Train(database);*/
     }
 
     public void OnEndEdit()

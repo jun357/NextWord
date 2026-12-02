@@ -2,7 +2,7 @@
         "activate_my_card": {
             "intend": "Activate",
             "target": "Card",
-            "context": null
+            "context": "NULL"
         },
         "age_limit": {
             "intend": "Check",
@@ -12,7 +12,7 @@
         "apple_pay_or_google_pay": {
             "intend": "SetUp",
             "target": "MobilePayment",
-            "context": null
+            "context": "NULL"
         },
         "atm_support": {
             "intend": "Check",
@@ -42,7 +42,7 @@
         "cancel_transfer": {
             "intend": "Cancel",
             "target": "Transfer",
-            "context": null
+            "context": "NULL"
         },
         "card_about_to_expire": {
             "intend": "Check",
@@ -67,7 +67,7 @@
         "card_linking": {
             "intend": "Link",
             "target": "Card",
-            "context": null
+            "context": "NULL"
         },
         "card_not_working": {
             "intend": "Resolve",
@@ -107,7 +107,7 @@
         "change_pin": {
             "intend": "Change",
             "target": "PIN",
-            "context": null
+            "context": "NULL"
         },
         "compromised_card": {
             "intend": "Secure",
@@ -152,7 +152,7 @@
         "edit_personal_details": {
             "intend": "Edit",
             "target": "PersonalDetails",
-            "context": null
+            "context": "NULL"
         },
         "exchange_charge": {
             "intend": "Understand",
@@ -192,7 +192,7 @@
         "get_physical_card": {
             "intend": "Get",
             "target": "PhysicalCard",
-            "context": null
+            "context": "NULL"
         },
         "getting_spare_card": {
             "intend": "Get",
@@ -202,7 +202,7 @@
         "getting_virtual_card": {
             "intend": "Get",
             "target": "VirtualCard",
-            "context": null
+            "context": "NULL"
         },
         "lost_or_stolen_card": {
             "intend": "Report",
@@ -217,7 +217,7 @@
         "order_physical_card": {
             "intend": "Order",
             "target": "PhysicalCard",
-            "context": null
+            "context": "NULL"
         },
         "passcode_forgotten": {
             "intend": "Recover",
@@ -252,7 +252,7 @@
         "receiving_money": {
             "intend": "Receive",
             "target": "Money",
-            "context": null
+            "context": "NULL"
         },
         "Refund_not_showing_up": {
             "intend": "Resolve",
@@ -262,7 +262,7 @@
         "request_refund": {
             "intend": "Request",
             "target": "Refund",
-            "context": null
+            "context": "NULL"
         },
         "reverted_card_payment?": {
             "intend": "Understand",
@@ -277,7 +277,7 @@
         "terminate_account": {
             "intend": "Terminate",
             "target": "Account",
-            "context": null
+            "context": "NULL"
         },
         "top_up_by_bank_transfer_charge": {
             "intend": "Understand",
@@ -347,17 +347,17 @@
         "verify_my_identity": {
             "intend": "Verify",
             "target": "Identity",
-            "context": null
+            "context": "NULL"
         },
         "verify_source_of_funds": {
             "intend": "Verify",
             "target": "SourceOfFunds",
-            "context": null
+            "context": "NULL"
         },
         "verify_top_up": {
             "intend": "Verify",
             "target": "TopUp",
-            "context": null
+            "context": "NULL"
         },
         "virtual_card_not_working": {
             "intend": "Resolve",

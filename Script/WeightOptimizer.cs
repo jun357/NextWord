@@ -6,6 +6,99 @@ using UnityEngine;
 using System.Threading.Tasks;
 using System.Linq;
 
+public class ForwardCache
+{
+    //public string inputClass;
+    //public Dictionary<(SlotFeature, string), Vector2> inputScores = new();
+
+    //public Dictionary<string, float> hiddenPre = new();
+    //public Dictionary<string, Vector2> HiddenPre = new();
+    public Dictionary<string, Dictionary<string, float>> hidden = new();
+
+    //public Dictionary<string, Vector2[]> output = new();
+    public Dictionary<string, Dictionary<(SlotFeature, string), Vector2>> outputWeights = new();
+
+    //public float[] OutputInput = new float[8];
+}
+
+[Serializable]
+public class NeuralModel
+{
+    // Input Feature -> Hidden Feature -> Weight
+    public Dictionary<string, Dictionary<string, float>> Layer1 = new();
+    public const float Layer1Default = 0; 
+
+    // ActionId -> 8 weights (기존 구조)
+    public Dictionary<string, float[]> Layer2 = new();
+    public const float Layer2Default = 1;
+
+    public void AddConnection(
+    string input,
+    string hidden,
+    float weight = 0f)
+    {
+        if (!Layer1.TryGetValue(input, out var connections))
+        {
+            connections = new Dictionary<string, float>();
+            Layer1[input] = connections;
+        }
+
+        connections[hidden] = weight;
+    }
+
+    public static string MakeKey(SlotFeature feature, string value)
+    {
+        return $"{feature}|{value}";
+    }
+
+    public static bool TryParseKey(string key, out SlotFeature feature)
+    {
+        int separator = key.IndexOf('|');
+
+        if (separator < 0)
+        {
+            feature = default;
+            return false;
+        }
+
+        return Enum.TryParse(
+            key.Substring(0, separator),
+            out feature
+        );
+    }
+
+    public static int GetFeatureIndex(SlotFeature feature)
+    {
+        return feature switch
+        {
+            SlotFeature.Intend => 0,
+            SlotFeature.Target => 1,
+            SlotFeature.Context => 2,
+            SlotFeature.Action => 3,
+            _ => throw new ArgumentException("Unknown feature")
+        };
+    }
+
+    public NeuralModel CloneModel()
+    {
+        NeuralModel clone = new();
+
+        // Layer 1 복사
+        foreach (var (input, connections) in Layer1)
+        {
+            clone.Layer1[input] = new Dictionary<string, float>(connections);
+        }
+
+        // Layer 2 복사
+        foreach (var (actionId, weights) in Layer2)
+        {
+            clone.Layer2[actionId] = (float[])weights.Clone();
+        }
+
+        return clone;
+    }
+}
+
 public class WeightOptimizer : MonoBehaviour
 {
     [SerializeField] private StatisticalMatcher matcher;
@@ -17,65 +110,194 @@ public class WeightOptimizer : MonoBehaviour
         return new Vector2(UnityEngine.Random.Range(1f, 3.0f), UnityEngine.Random.Range(1f, 3.0f));
     }
 
-    public static Dictionary<string, float[]> InitialModel(IEnumerable<string> actions, bool mask_intend = false, bool mask_target = false, bool mask_context = false, bool mask_action = false)
+    public static float TriplePower(float f)
+    {
+        return f * f * 100 * 16;
+    }
+
+    /*public static NeuralModel InitialModel(IEnumerable<string> actions, Dictionary<string, StatisticalFeature> feature_table)
+    {
+        NeuralModel model = new();
+
+        foreach (string actionId in actions)
+        {
+            model.Layer1[$"{SlotFeature.Action}|{actionId}"] = new()
+            {
+                { $"{SlotFeature.Action}|{actionId}", 1 }
+            };
+
+            if (!feature_table.TryGetValue(actionId, out StatisticalFeature feature))
+                continue;
+
+            model.Layer1[$"{SlotFeature.Intend}|{feature.Intend}"] = new()
+            {
+                { $"{SlotFeature.Intend}|{feature.Intend}", 1 }
+            };
+
+            model.Layer1[$"{SlotFeature.Target}|{feature.Target}"] = new()
+            {
+                { $"{SlotFeature.Target}|{feature.Target}", 1 }
+            };
+
+            model.Layer1[$"{SlotFeature.Context}|{feature.Context}"] = new()
+            {
+                { $"{SlotFeature.Context}|{feature.Context}", 1 }
+            };
+        }
+
+        return model;
+    }*/
+
+    /*public static NeuralModel InitialModel(IEnumerable<string> actions)
+    {
+        NeuralModel model = new();
+        Dictionary<string, float> original = new();
+        foreach (string actionId in actions)
+        {
+            original[actionId] = 0;
+        }
+
+        foreach (string actionId in actions)
+        {
+            model.Layer1[actionId] = new(original)
+            {
+                [actionId] = 1f
+            };
+
+            // Layer2: 기존 8개 가중치
+            model.Layer2[actionId] = Enumerable.Repeat(
+                NeuralModel.Layer2Default, 8
+            ).ToArray();
+        }
+
+        return model;
+    }*/
+
+    private static void AddDefaultConnection(
+    NeuralModel model,
+    string key)
+    {
+        if (!model.Layer1.TryGetValue(key, out var connections))
+        {
+            connections = new Dictionary<string, float>();
+            model.Layer1[key] = connections;
+        }
+
+        connections.TryAdd(key, 1f);
+    }
+
+    /*public static NeuralModel InitialModel(IEnumerable<string> actions, Dictionary<string, StatisticalFeature> feature_table)
+    {
+        NeuralModel model = new();
+        StatisticalFeature feature;
+
+        foreach (string actionId in actions)
+        {
+            var zeros = new Dictionary<string, float>();
+
+            foreach (string actionId2 in actions)
+            {
+                if (!feature_table.TryGetValue(actionId2, out feature))
+                    continue;
+
+                zeros[$"{SlotFeature.Intend}|{feature.Intend}"] = 0;
+                zeros[$"{SlotFeature.Target}|{feature.Target}"] = 0;
+                zeros[$"{SlotFeature.Context}|{feature.Context}"] = 0;
+                zeros[$"{SlotFeature.Action}|{actionId2}"] = 0;
+            }
+
+            if (!feature_table.TryGetValue(actionId, out feature))
+                continue;
+
+            zeros[$"{SlotFeature.Intend}|{feature.Intend}"] = 1;
+            zeros[$"{SlotFeature.Target}|{feature.Target}"] = 1;
+            zeros[$"{SlotFeature.Context}|{feature.Context}"] = 1;
+            zeros[$"{SlotFeature.Action}|{actionId}"] = 1;
+
+            model.Layer1[$"{SlotFeature.Intend}|{actionId}"] = zeros;
+
+            model.Layer2[$"{SlotFeature.Intend}|{feature.Intend}"] = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+            model.Layer2[$"{SlotFeature.Target}|{feature.Target}"] = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+            model.Layer2[$"{SlotFeature.Context}|{feature.Context}"] = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+            model.Layer2[$"{SlotFeature.Action}|{actionId}"] = new float[] { 1, 1, 1, 1, 1, 1, 1, 1 };
+        }
+
+        return model;
+    }*/
+
+    public static Dictionary<string, Dictionary<SlotFeature, Vector2>> InitialModel(IEnumerable<string> actions, SlotFeature[] features)
+    {
+        var model = new Dictionary<string, Dictionary<SlotFeature, Vector2>>();
+        foreach (string action in actions)
+        {
+            Dictionary<SlotFeature, Vector2> medium = new();
+            foreach (SlotFeature feature in features)
+            {
+                medium[feature] = Vector2.one;
+            }
+            model[action] = medium;
+        }
+        return model;
+    }
+
+    /*public static Dictionary<string, float[]> InitialModel(IEnumerable<string> actions, bool mask_intend = false, bool mask_target = false, bool mask_context = false, bool mask_action = false)
     {
         var model = new Dictionary<string, float[]>();
         foreach (string action in actions)
         {
             model[action] = new float[8];
             if (!mask_intend)
-                (model[action][0], model[action][1]) = (1,1);
+                (model[action][0], model[action][1]) = (1, 1);
             if (!mask_target)
                 (model[action][2], model[action][3]) = (1, 1);
             if (!mask_context)
                 (model[action][4], model[action][5]) = (1, 1);
             if (!mask_action)
                 (model[action][6], model[action][7]) = (1, 1);
-            /*if (!mask_intend)
-                (model[action][0], model[action][1]) = (0.68f * 0.68f, 0.68f * 0.68f);
+            if (!mask_intend)
+                (model[action][0], model[action][1]) = (TriplePower(0.068f), TriplePower(0.068f));
             if (!mask_target)
-                (model[action][2], model[action][3]) = (1.055f * 1.055f, 1.055f * 1.055f);
+                (model[action][2], model[action][3]) = (TriplePower(0.1055f), TriplePower(0.1055f));
             if (!mask_context)
-                (model[action][4], model[action][5]) = (0.662f * 0.662f, 0.662f * 0.662f);
+                (model[action][4], model[action][5]) = (TriplePower(0.0662f), TriplePower(0.0662f));
             if (!mask_action)
-                (model[action][6], model[action][7]) = (1.629f * 1.629f, 1.629f * 1.629f);*/
+                (model[action][6], model[action][7]) = (TriplePower(0.1629f), TriplePower(0.1629f));
         }
         return model;
-    }
+    }*/
 
-    public void OptimizeWeightsHacker(List<TrainingSample> trainingSet, List<TrainingSample> validationSet)
+    /*public void OptimizeWeightsHacker(List<TrainingSample> trainingSet, List<TrainingSample> validationSet)
     {
         Debug.Log(trainingSet.Count);
         Debug.Log(validationSet.Count);
 
+        //var model = InitialModel(matcher.Actions);
         var model = InitialModel(matcher.Actions);
 
         var trainCache = new List<(
-            Vector2[],
             Dictionary<(SlotFeature, string), Vector2>,
             string)>();
 
         var validationCache = new List<(
-            Vector2[],
             Dictionary<(SlotFeature, string), Vector2>,
             string)>();
 
         foreach (var entry in trainingSet)
         {
-            var (scores, featureScore) = matcher.TextToScoreMap(entry.Text);
+            var featureScore = matcher.TextToScoreMap(entry.Text);
 
-            trainCache.Add((scores, featureScore, entry.Action));
+            trainCache.Add((featureScore, entry.Action));
         }
 
         foreach (var entry in validationSet)
         {
-            var (scores, featureScore) = matcher.TextToScoreMap(entry.Text);
+            var featureScore = matcher.TextToScoreMap(entry.Text);
 
-            validationCache.Add((scores, featureScore, entry.Action));
+            validationCache.Add((featureScore, entry.Action));
         }
 
         const int epochs = 150;
-        const int evalInterval = 30;
+        const int evalInterval = 15;
         const float learningRate = 0.15f;
 
         float bestValidationLoss = float.PositiveInfinity;
@@ -86,9 +308,9 @@ public class WeightOptimizer : MonoBehaviour
             // Training
             float trainLoss = 0f;
 
-            foreach (var (scores, featureScore, id) in trainCache)
+            foreach (var (featureScore, id) in trainCache)
             {
-                trainLoss += matcher.TrainOne(scores, featureScore, model, id, learningRate);
+                trainLoss += matcher.TrainOne(featureScore, model, id, learningRate);
             }
 
             // Validation: 지정된 간격으로만 실행
@@ -98,9 +320,9 @@ public class WeightOptimizer : MonoBehaviour
             float validationLoss = 0f;
             int correctCount = 0;
 
-            foreach (var (scores, featureScore, id) in validationCache)
+            foreach (var (featureScore, id) in validationCache)
             {
-                (float loss, bool correct) = matcher.EvaluateOne(scores, featureScore, model, id);
+                (float loss, bool correct) = matcher.EvaluateOne(featureScore, model, id);
                 validationLoss += loss;
 
                 if (correct)
@@ -139,6 +361,100 @@ public class WeightOptimizer : MonoBehaviour
             // 실제 모델 저장소에도 반영해야 함
             model = bestModel;
             matcher.weights = bestModel;
+            SaveModel(bestModel);
+        }
+    }*/
+
+    public void OptimizeWeightsGod(List<TrainingSample> trainingSet, List<TrainingSample> validationSet)
+    {
+        Debug.Log(trainingSet.Count);
+        Debug.Log(validationSet.Count);
+
+        var model = InitialModel(matcher.Actions, matcher.usedFeatures);
+        var trainCache = new List<(Dictionary<(SlotFeature, string), Vector2>, string)>();
+        var validationCache = new List<(Dictionary<(SlotFeature, string), Vector2>, string)>();
+
+        foreach (var entry in trainingSet)
+        {
+            var featureScore = matcher.TextToScoreMap(entry.Text);
+
+            trainCache.Add((featureScore, entry.Action));
+        }
+
+        foreach (var entry in validationSet)
+        {
+            var featureScore = matcher.TextToScoreMap(entry.Text);
+
+            validationCache.Add((featureScore, entry.Action));
+        }
+
+        /*const int epochs = 150;
+        const int evalInterval = 30;
+        const float learningRate = 0.15f;*/
+
+        const int epochs = 50;
+        const int evalInterval = 10;
+        const float learningRate = 0.05f;
+
+        float bestValidationLoss = float.PositiveInfinity;
+        Dictionary<string, Dictionary<SlotFeature, Vector2>> bestModel = null;
+
+        for (int epoch = 1; epoch <= epochs; epoch++)
+        {
+            // Training
+            float trainLoss = 0f;
+
+            foreach (var (featureScore, id) in trainCache)
+            {
+                trainLoss += matcher.TrainOne(featureScore, model, id, learningRate);
+            }
+
+            // Validation: 지정된 간격으로만 실행
+            if (epoch % evalInterval != 0 && epoch != epochs)
+                continue;
+
+            float validationLoss = 0f;
+            int correctCount = 0;
+
+            foreach (var (featureScore, id) in validationCache)
+            {
+                (float loss, bool correct) = matcher.EvaluateOne(featureScore, model, id);
+                validationLoss += loss;
+
+                if (correct)
+                    correctCount++;
+            }
+
+            float avgTrainLoss = trainCache.Count > 0
+                ? trainLoss / trainCache.Count
+                : 0f;
+
+            float avgValidationLoss = validationCache.Count > 0
+                ? validationLoss / validationCache.Count
+                : 0f;
+
+            float accuracy = validationCache.Count > 0 ? (float)correctCount / validationCache.Count : 0f;
+
+            Debug.Log(
+                $"Epoch {epoch} | " +
+                $"Train Loss: {avgTrainLoss:F4} | " +
+                $"Validation Loss: {avgValidationLoss:F4} | "
+                + $"Validation Accuracy: {accuracy:P2}"
+                );
+
+            if (avgValidationLoss < bestValidationLoss)
+            {
+                bestValidationLoss = avgValidationLoss;
+                bestModel = new(model);
+            }
+        }
+
+        if (bestModel != null)
+        {
+            // 실제 모델 저장소에도 반영해야 함
+            //model = bestModel;
+            matcher.model = bestModel;
+            //SaveModel(bestModel);
         }
     }
 
@@ -223,7 +539,7 @@ public class WeightOptimizer : MonoBehaviour
         matcher.weights = best_weight.Flatten();
     }*/
 
-    public void OptimizeWeights(List<TrainingSample> validationDataset)
+    /*public void OptimizeWeights(List<TrainingSample> validationDataset)
     {
         const int iterations = 500;
 
@@ -328,9 +644,9 @@ public class WeightOptimizer : MonoBehaviour
             $"Context: {globalBestWeight[2]}, " +
             $"Action: {globalBestWeight[3]}, "
         );
-    }
+    }*/
 
-    private float EvaluateLoss(List<TrainingSample> validationDataset, Vector2 v1, Vector2 v2, Vector2 v3, Vector2 v4)
+    /*private float EvaluateLoss(List<TrainingSample> validationDataset, Vector2 v1, Vector2 v2, Vector2 v3, Vector2 v4)
     {
         if (validationDataset == null || validationDataset.Count == 0) return 0f;
 
@@ -349,9 +665,9 @@ public class WeightOptimizer : MonoBehaviour
 
         // 에러율 반환 (0.0 ~ 1.0, 낮을수록 좋음)
         return (float)errorCount / validationDataset.Count;
-    }
+    }*/
 
-    private void SaveModel(Vector2[] weight)
+    private void SaveModel<T>(T model)
     {
         string date = DateTime.Now.ToString("yyyy-MM-dd");
 
@@ -361,7 +677,28 @@ public class WeightOptimizer : MonoBehaviour
         );
 
         string json = JsonConvert.SerializeObject(
-            weight.Flatten(),
+            model,
+            Formatting.Indented
+        );
+
+        System.IO.File.WriteAllText(path, json);
+
+        UnityEngine.Debug.Log(
+            $"모델 저장 완료: {path}"
+        );
+    }
+
+    private void SaveModel(Dictionary<string, float[]> weight)
+    {
+        string date = DateTime.Now.ToString("yyyy-MM-dd");
+
+        string path = System.IO.Path.Combine(
+            Application.persistentDataPath,
+            $"StatisticalModel_{date}.json"
+        );
+
+        string json = JsonConvert.SerializeObject(
+            weight,
             Formatting.Indented
         );
 

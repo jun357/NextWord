@@ -1,5 +1,6 @@
 using NaturalLanguageActionClassifier;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -19,15 +20,19 @@ public struct SlotVector
     public float action_word;
 }
 
+[JsonConverter(typeof(StringEnumConverter))]
 public enum SlotFeature
 {
     Intend = 0,
     Target = 1,
     Context = 2,
+    Qualifier = 3,
+    Domain = 4,
+    issue = 5,
     Action = int.MaxValue,
 }
 
-[Serializable]
+/*[Serializable]
 public readonly struct StatisticalFeature
 {
     private readonly Dictionary<SlotFeature, string> _slotFeature;
@@ -47,7 +52,7 @@ public readonly struct StatisticalFeature
             { SlotFeature.Context, Context },
         };
     }
-}
+}*/
 
 [Serializable]
 public readonly struct StatisticalWeight
@@ -73,7 +78,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
 {
     [Header("JSON")] public TextAsset pre_trained;
     public TextAsset label_data;
-    private Dictionary<string, StatisticalFeature> feature_table;
+    private Dictionary<string, Dictionary<SlotFeature, string>> feature_table;
     public IEnumerable<string> Actions => feature_table.Keys;
     [SerializeField] private UsedModel usedModel;
     [SerializeField] private WeightOptimizer optimizer;
@@ -83,7 +88,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
     // =========================================================
 
     private readonly List<ActionTrainingSample> samples = new();
-    private readonly Dictionary<(SlotFeature, string), int> keyset = new();
+    public static readonly Dictionary<(SlotFeature, string), int> keyset = new();
 
     private readonly FeatureScorer featureScorer = new();
 
@@ -96,7 +101,18 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
     // =========================================================
 
     //public float[] weights = { 1f,1f, 1f,1f, 1f,1f, 1f,1f };
-    public Dictionary<string, float[]> weights;
+    //public Dictionary<string, float[]> weights;
+    public Dictionary<string, Dictionary<SlotFeature, Vector2>> model = new();
+    //[SerializeField] private
+        public SlotFeature[] usedFeatures;
+    public static bool TryGetWeight(IReadOnlyDictionary<string, Dictionary<SlotFeature, Vector2>> model, (SlotFeature, string) feature, out Vector2 weight)
+    {
+        weight = Vector2.one;
+        return model.TryGetValue(feature.Item2, out var weights) && weights.TryGetValue(feature.Item1, out weight);
+    }
+
+    //public Dictionary<(SlotFeature, string), IsolatedSample> isolatedSamples = new();
+    //public NeuralModel model;
 
     public bool WasPreTrained => pre_trained != null;
 
@@ -109,7 +125,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
 
     private void Start()
     {
-        feature_table = JsonConvert.DeserializeObject<Dictionary<string, StatisticalFeature>>(label_data.text);
+        feature_table = JsonConvert.DeserializeObject<Dictionary<string, Dictionary<SlotFeature, string>>>(label_data.text);
         if (usedModel != null)
             usedModel.Model = this;
     }
@@ -118,9 +134,9 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
     // Build
     // =========================================================
 
-    void ITrain.Train(ActionDatabase database) => Build(database);
+    //void ITrain.Train(ActionDatabase database) => Build(database);
 
-    private void Build(List<TrainingSample> trainSamples, Dictionary<string, StatisticalFeature> feature_table)
+    private void Build(List<TrainingSample> trainSamples, Dictionary<string, Dictionary<SlotFeature, string>> feature_table)
     {
         MakeSlotMatcher();
 
@@ -141,9 +157,9 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
             }
 
             sample.Populate(ngram, words);
-            keyset.AddInto((SlotFeature.Intend, sample.Feature.Intend), 1);
-            keyset.AddInto((SlotFeature.Target, sample.Feature.Target), 1);
-            keyset.AddInto((SlotFeature.Context, sample.Feature.Context), 1);
+            foreach ((SlotFeature key, string value) in sample.Feature)
+                keyset.AddInto((key, value), 1);
+            //keyset.AddInto((SlotFeature.Action, sample.ActionId), 1);
         }
 
         samples.Clear();
@@ -157,17 +173,15 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         UnityEngine.Debug.Log(samples.Count);
     }
 
-    private void Build(ActionDatabase database)
+    /*private void Build(ActionDatabase database)
     {
         MakeSlotMatcher();
 
         samples.Clear();
 
-        foreach (
-            ActionDefinition definition
-            in database.actions)
+        foreach (ActionDefinition definition in database.actions)
         {
-            ActionTrainingSample sample = new(definition.action_id, new(definition.intend, definition.target, definition.context));
+            ActionTrainingSample sample = new(definition.action_id, new( definition.intend, definition.target, definition.context));
 
             foreach (string text in definition.positive)
             {
@@ -184,7 +198,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         featureScorer.Build(samples);
 
         UnityEngine.Debug.Log(samples.Count);
-    }
+    }*/
 
     /*public (string, string[], double) Predict(string input, int top = 5)
     {
@@ -201,7 +215,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
     // Match
     // =========================================================
 
-    public (Vector2[], Dictionary<(SlotFeature,string),Vector2>) TextToScoreMap(string text)
+    public Dictionary<(SlotFeature,string),Vector2> TextToScoreMap(string text)
     {
         string current = text.Normalize();
 
@@ -213,10 +227,10 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         Dictionary<string, int> wordTf = new();
         FeatureScorer.PopulateTF(wordTf, words);
 
-        return slotMatcher.Match(charTf, wordTf, samples);
+        return slotMatcher.Match5(charTf, wordTf, samples);
     }
 
-    public string ScoreMapToScore(Vector2[] scores, Dictionary<(SlotFeature, string), Vector2> featureScore, Vector2 v1, Vector2 v2, Vector2 v3, Vector2 v4)
+    /*public string ScoreMapToScore(Dictionary<(SlotFeature, string), Vector2> featureScore, Vector2 v1, Vector2 v2, Vector2 v3, Vector2 v4)
     {
         Dictionary<(SlotFeature, string), float> cache = new();
         foreach ((var key, int size) in keyset)
@@ -226,21 +240,22 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
                 SlotFeature.Intend => v1,
                 SlotFeature.Target => v2,
                 SlotFeature.Context => v3,
+                SlotFeature.Action => v4,
                 _ => new Vector2(0, 0)
             };
             cache[key] = Vector2.Dot(featureScore[key], weight) / size;
         }
 
-        int idx = 0;
+        //int idx = 0;
         string max_id = Normalizer.NULL_ID;
         float max_score = -1;
+        Dictionary<SlotFeature, float> score = new();
         foreach (ActionTrainingSample sample in samples)
         {
-            float intendScore = cache.GetValueOrDefault((SlotFeature.Intend, sample.Feature.Intend));
-            float targetScore = cache.GetValueOrDefault((SlotFeature.Target, sample.Feature.Target));
-            float contextScore = cache.GetValueOrDefault((SlotFeature.Context, sample.Feature.Context));
-            float actionScore = Vector2.Dot(scores[idx], v4) / sample.sampleCount;
-            float finalScore = intendScore + targetScore + contextScore + actionScore;
+            foreach (SlotFeature feature in usedFeatures)
+                score[feature] = cache.GetValueOrDefault((feature, sample.Feature[feature]));
+            //float actionScore = cache.GetValueOrDefault((SlotFeature.Action, sample.ActionId));
+            float finalScore = score.Values.Sum();// + actionScore;
 
             if (finalScore > max_score)
             {
@@ -248,50 +263,84 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
                 max_score = finalScore;
             }
 
-            idx++;
+            //idx++;
         }
 
         return max_id;
-    }
+    }*/
 
-    public Dictionary<string, float> ScoreMapToScore(Vector2[] scores, Dictionary<(SlotFeature, string), Vector2> featureScore, Dictionary<string, float[]> model)
+    /*public Dictionary<string, float> ScoreMapToScore0(Dictionary<(SlotFeature, string), Vector2> featureScore, Dictionary<string, float[]> model)
     {
         Dictionary<string, float> result = new();
 
-        int idx = 0;
         foreach (ActionTrainingSample sample in samples)
         {
             float[] weights = model[sample.ActionId];
             Vector2[] vectors = weights.ToVector2Array();
 
             var key = (SlotFeature.Intend, sample.Feature.Intend);
-            int count = keyset[key];
             Vector2 score = featureScore[key];
-            float intendScore = Vector2.Dot(score, vectors[0]) / count;
+            float intendScore = Vector2.Dot(score, vectors[0]);
 
             key = (SlotFeature.Target, sample.Feature.Target);
-            count = keyset[key];
             score = featureScore[key];
-            float targetScore = Vector2.Dot(score, vectors[1]) / count;
+            float targetScore = Vector2.Dot(score, vectors[1]);
 
             key = (SlotFeature.Context, sample.Feature.Context);
-            count = keyset[key];
             score = featureScore[key];
-            float contextScore = Vector2.Dot(score, vectors[2]) / count;
+            float contextScore = Vector2.Dot(score, vectors[2]);
 
-            float actionScore = Vector2.Dot(scores[idx], vectors[3]) / sample.sampleCount;
+            key = (SlotFeature.Action, sample.ActionId);
+            score = featureScore[key];
+            float actionScore = Vector2.Dot(score, vectors[3]);
 
             float finalScore = intendScore + targetScore + contextScore + actionScore;
 
             result[sample.ActionId] = finalScore;
+        }
 
-            idx++;
+        return result;
+    }*/
+
+    public Dictionary<string, float> ScoreMapToScore(Dictionary<(SlotFeature, string), Vector2> featureScore, Dictionary<string, Dictionary<SlotFeature,Vector2>> model)
+    {
+        Dictionary<string, float> result = new();
+
+        foreach (ActionTrainingSample sample in samples)
+        {
+            Dictionary<SlotFeature, float> score = new();
+           
+            foreach (SlotFeature feature in usedFeatures)
+            {
+                var key = (feature, sample.Feature[feature]);
+                score[feature] = TryGetWeight(model, key, out Vector2 w) ? Vector2.Dot(featureScore[key], w) : featureScore[key].x + featureScore[key].y;
+            }
+            result[sample.Feature[SlotFeature.Action]] = score.Values.Sum();
         }
 
         return result;
     }
 
-    public IReadOnlyList<MatchResult> Match(string currentInput, Vector2 v1, Vector2 v2, Vector2 v3, Vector2 v4, int topK = 5)
+    public Dictionary<string, Dictionary<SlotFeature, float>> ScoreVectorToFlatScore(Dictionary<(SlotFeature, string), Vector2> featureScore, Dictionary<string, Dictionary<SlotFeature, Vector2>> model)
+    {
+        Dictionary<string, Dictionary<SlotFeature, float>> result = new();
+
+        foreach (ActionTrainingSample sample in samples)
+        {
+            Dictionary<SlotFeature, float> score = new();
+
+            foreach (SlotFeature feature in usedFeatures)
+            {
+                var key = (feature, sample.Feature[feature]);
+                score[feature] = TryGetWeight(model, key, out Vector2 w) ? Vector2.Dot(featureScore[key], w) : featureScore[key].x + featureScore[key].y;
+            }
+            result[sample.Feature[SlotFeature.Action]] = score;
+        }
+
+        return result;
+    }
+
+    /*public IReadOnlyList<MatchResult> Match(string currentInput, Vector2 v1, Vector2 v2, Vector2 v3, Vector2 v4, int topK = 5)
     {
         if (string.IsNullOrWhiteSpace(currentInput))
         {
@@ -350,7 +399,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         }
 
         return results.OrderByDescending(x => x.FinalScore).Take(topK).ToList();
-    }
+    }*/
 
     // =========================================================
     // Classify
@@ -364,29 +413,27 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         return decision.Classify(results);
     }
 
-    public void AutoFit(List<TrainingSample> trainSamples, List<TrainingSample> validationSamples, List<string> ids, Dictionary<string, int> dict)
+    /*public void AutoFit(List<TrainingSample> trainSamples, List<TrainingSample> validationSamples, List<string> ids, Dictionary<string, int> dict)
     {
         Build(trainSamples, feature_table);
-        weights = WeightOptimizer.InitialModel(Actions, mask_intend:false, mask_target:false, mask_context: false, mask_action: false);
-    }
+        weights = WeightOptimizer.InitialModel(Actions);
+    }*/
 
-    /*public void AutoFit(List<TrainingSample> trainSamples, List<TrainingSample> validationSamples, List<string> ids, Dictionary<string, int> dict)
+    public void AutoFit(List<TrainingSample> trainSamples, List<TrainingSample> validationSamples, List<string> ids, Dictionary<string, int> dict)
     {
         (List<TrainingSample> dataSet, List<TrainingSample> trainSet) = trainSamples.Split(42, rate);
         Build(dataSet, feature_table);
-        optimizer.OptimizeWeightsHacker(trainSet, validationSamples);
-        Build(trainSamples, feature_table);
-    }*/
-
-    public void LoadModel(ActionDatabase database)
-    {
-        Build(database);
+        optimizer.OptimizeWeightsGod(trainSet, validationSamples);
     }
 
+    /*public void LoadModel(ActionDatabase database)
+    {
+        Build(database);
+    }*/
+
     public float TrainOne(
-        Vector2[] scores,
         Dictionary<(SlotFeature, string), Vector2> featureScore,
-        Dictionary<string, float[]> model,
+        Dictionary<string, Dictionary<SlotFeature, Vector2>> model,
         string targetActionId,
         float learningRate)
     {
@@ -395,7 +442,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
             return 0f;
 
         // 1. Forward: 각 액션 점수 계산
-        var logits = ScoreMapToScore(scores, featureScore, model);
+        var logits = ScoreMapToScore(featureScore, model);
         var probabilities = Softmax(logits);
 
         // 2. Cross Entropy loss
@@ -405,47 +452,402 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         for (int i = 0; i < actionCount; i++)
         {
             ActionTrainingSample sample = samples[i];
+            string actionId = sample.Feature[SlotFeature.Action];
+            float error = probabilities[actionId] - (actionId == targetActionId ? 1f : 0f);
+            Dictionary<SlotFeature, Vector2> weights = model[actionId];
 
-            float error = probabilities[sample.ActionId] - (sample.ActionId == targetActionId ? 1f : 0f);
+            Dictionary<SlotFeature, Vector2> inputs = new();
 
-            float[] weights = model[sample.ActionId];
-
-            var key = (SlotFeature.Intend, sample.Feature.Intend);
-            Vector2 intend = featureScore[key];
-            int intendCount = keyset[key];
-
-            key = (SlotFeature.Target, sample.Feature.Target);
-            Vector2 target = featureScore[key];
-            int targetCount = keyset[key];
-
-            key = (SlotFeature.Context, sample.Feature.Context);
-            Vector2 context = featureScore[key];
-            int contextCount = keyset[key];
-
-            float actionSampleCount = sample.sampleCount;
-
-            Vector2[] inputs =
+            foreach (SlotFeature feature in usedFeatures)
             {
-                intend / intendCount,
-                target / targetCount,
-                context / contextCount,
-                scores[i] / actionSampleCount
-            };
+                var key = (feature, sample.Feature[feature]);
+                inputs.Add(feature, featureScore[key]);
+            }
 
             // 각 Vector2 가중치의 두 성분을 업데이트
-            for (int j = 0; j < 4; j++)
+            foreach ((SlotFeature key, Vector2 value) in inputs)
             {
-                int k = j * 2;
-
-                weights[k] -= learningRate * error * inputs[j].x;
-                weights[k + 1] -= learningRate * error * inputs[j].y;
+                weights.AddInto(key, error * learningRate * -value);
             }
         }
 
         return loss;
     }
 
-    private Dictionary<string, float> Softmax(
+    public (float loss, bool correct) EvaluateOne(
+    Dictionary<(SlotFeature, string), Vector2> featureScore,
+    Dictionary<string, Dictionary<SlotFeature, Vector2>> model,
+    string targetActionId)
+    {
+        // 1. Forward: 각 액션 점수 계산
+        var logits = ScoreMapToScore(featureScore, model);
+        var probabilities = Softmax(logits);
+
+        // 3. Cross Entropy
+        float loss = CalculateLoss(probabilities, targetActionId);
+
+        // 4. Prediction
+        string predictedAction = null;
+        float maxProbability = float.MinValue;
+
+        foreach (var (actionId, probability) in probabilities)
+        {
+            if (probability > maxProbability)
+            {
+                maxProbability = probability;
+                predictedAction = actionId;
+            }
+        }
+
+        return (
+            loss,
+            predictedAction == targetActionId
+        );
+    }
+
+    /*private Dictionary<string, float> Forward(
+    Dictionary<(SlotFeature, string), Vector2> featureScore,
+    NeuralModel model,
+    ForwardCache cache)
+    {
+        // 1. Input 구성
+        foreach (var (key, score) in featureScore)
+        {
+            //int count = keyset.GetValueOrDefault(key);
+
+            //Vector2 input = score / Math.Max(count, 1);
+            string inputKey = NeuralModel.MakeKey(key.Item1, key.Item2);
+            cache.Inputs[inputKey] = score;
+        }
+
+        // 2. Input -> Hidden
+        foreach (var (inputKey, inputValue) in cache.Inputs)
+        {
+            if (!model.Layer1.TryGetValue(inputKey, out var connections))
+                continue;
+
+            foreach (var (hiddenKey, weight) in connections)
+            {
+                cache.HiddenPre[hiddenKey] =
+                    cache.HiddenPre.GetValueOrDefault(hiddenKey)
+                    + inputValue * weight;
+            }
+        }
+
+        // 3. Hidden Activation
+        foreach (var (key, value) in cache.HiddenPre)
+        {
+            Vector2 activated = new(
+                MathF.Tanh(value.x),
+                MathF.Tanh(value.y)
+            );
+
+            cache.Hidden[key] = activated;
+        }
+
+        // 4. Hidden -> 기존 8차원 Input으로 집계
+        foreach (var (key, value) in cache.Hidden)
+        {
+            if (!NeuralModel.TryParseKey(key, out SlotFeature feature))
+                continue;
+
+            int index = NeuralModel.GetFeatureIndex(feature) * 2;
+
+            cache.OutputInput[index] += value.x;
+            cache.OutputInput[index + 1] += value.y;
+        }
+
+        // 5. Layer 2 -> Action Logits
+        Dictionary<string, float> logits = new();
+
+        foreach (var (actionId, weights) in model.Layer2)
+        {
+            if (weights.Length != 8)
+                throw new ArgumentException("Layer2 weights must have 8 elements.");
+
+            float logit = 0f;
+
+            for (int i = 0; i < 8; i++)
+                logit += weights[i] * cache.OutputInput[i];
+
+            logits[actionId] = logit;
+        }
+
+        return logits;
+    }*/
+
+
+    /*private Dictionary<string, float> Forward(
+        Dictionary<(SlotFeature, string), Vector2> featureScore,
+        NeuralModel model,
+        ForwardCache cache)
+    {
+        Dictionary<string, float> logits = new();
+
+        foreach (string inputClass in Actions)
+        {
+            if (inputClass == null || !model.Layer1.TryGetValue(inputClass, out var layer1))
+            {
+                logits[inputClass] = 0f;
+                continue;
+            }
+
+            // 1. Input -> Hidden
+            // 2. Hidden Activation
+            var localHidden = new Dictionary<string, float>();
+            cache.hidden[inputClass] = localHidden;
+            foreach (var (key, value) in layer1)
+            {
+                localHidden[key] = MathF.Tanh(value);
+            }
+
+            // 3. Hidden -> 8차원 집계
+            var localOutPutWeights = new Dictionary<(SlotFeature, string), Vector2>();
+            cache.outputWeights[inputClass] = localOutPutWeights;
+            foreach (var (key, value) in localHidden)
+            {
+                if (model.Layer2.TryGetValue(key, out float[] weights))
+                {
+                    Vector2[] result = weights.ToVector2Array();
+
+                    if (result.Length < 4)
+                        continue;
+
+                    localOutPutWeights.AddInto((SlotFeature.Action, key), result[3] * value);
+                    if (feature_table.TryGetValue(key, out Dictionary<SlotFeature, string> feature))
+                    {
+                        localOutPutWeights.AddInto((SlotFeature.Intend, feature.Intend), result[0] * value);
+                        localOutPutWeights.AddInto((SlotFeature.Target, feature.Target), result[1] * value);
+                        localOutPutWeights.AddInto((SlotFeature.Context, feature.Context), result[2] * value);
+                    }
+                }
+            }
+
+            // 4. Layer2 -> Output
+            float logit = 0;
+            foreach (var (pair, vector) in featureScore)
+            {
+                if (localOutPutWeights.TryGetValue(pair, out Vector2 vector2))
+                    logit += Vector2.Dot(vector2, vector);
+            }
+            logits[inputClass] = logit;
+        }
+
+        return logits;
+    }
+
+    private float Backward(
+        Dictionary<(SlotFeature, string), Vector2> featureScore,
+        NeuralModel model,
+        ForwardCache cache,
+        Dictionary<string, float> logits,
+        string targetAction,
+        float learningRate)
+    {
+        // 1. Softmax
+        float maxLogit = logits.Values.Max();
+
+        var exp = logits.ToDictionary(
+            x => x.Key,
+            x => MathF.Exp(x.Value - maxLogit));
+
+        float sum = exp.Values.Sum();
+
+        var probabilities = exp.ToDictionary(
+            x => x.Key,
+            x => x.Value / sum);
+
+        // 2. Cross Entropy
+        if (!probabilities.TryGetValue(targetAction, out float targetProbability))
+            throw new ArgumentException("Target action not found.");
+
+        float loss = -MathF.Log(MathF.Max(targetProbability, 1e-7f));
+
+        // 3. Logit Gradient
+        var delta = probabilities.ToDictionary(
+            x => x.Key,
+            x => x.Value - (x.Key == targetAction ? 1f : 0f));
+
+        // 4. Gradients
+        var layer2Gradients = new Dictionary<string, float[]>();
+
+        var hiddenGradients =
+            new Dictionary<(string Action, string Key), float>();
+
+        foreach (var action in Actions)
+        {
+            if (action == null ||
+                !model.Layer1.TryGetValue(action, out var layer1))
+                continue;
+
+            foreach (var (key, value) in layer1)
+            {
+                float hidden = cache.hidden[action][key];
+
+                if (!model.Layer2.TryGetValue(key, out var weights))
+                    continue;
+
+                if (!layer2Gradients.TryGetValue(key, out var gradients))
+                {
+                    gradients = new float[weights.Length];
+                    layer2Gradients[key] = gradients;
+                }
+
+                float hiddenGradient = 0f;
+
+                foreach (var (pair, vector) in featureScore)
+                {
+                    if (!cache.outputWeights[action].ContainsKey(pair))
+                        continue;
+
+                    int index = pair.Item1 switch
+                    {
+                        SlotFeature.Intend => 0,
+                        SlotFeature.Target => 1,
+                        SlotFeature.Context => 2,
+                        SlotFeature.Action => 3,
+                        _ => -1
+                    };
+
+                    if (index < 0 || weights.Length < index * 2 + 2)
+                        continue;
+
+                    float d = delta[action];
+
+                    // Layer2 Gradient
+                    gradients[index * 2] +=
+                        d * hidden * vector.x;
+
+                    gradients[index * 2 + 1] +=
+                        d * hidden * vector.y;
+
+                    // Hidden Gradient
+                    hiddenGradient += d *
+                        (weights[index * 2] * vector.x +
+                         weights[index * 2 + 1] * vector.y);
+                }
+
+                // Tanh derivative
+                hiddenGradients[(action, key)] =
+                    hiddenGradient * (1f - hidden * hidden);
+            }
+        }
+
+        // 5. Layer2 Update
+        foreach (var (key, gradients) in layer2Gradients)
+        {
+            var weights = model.Layer2[key];
+
+            for (int i = 0; i < weights.Length; i++)
+                weights[i] -= learningRate * gradients[i];
+        }
+
+        // 6. Layer1 Update
+        foreach (var action in Actions)
+        {
+            if (action == null ||
+                !model.Layer1.TryGetValue(action, out var layer1))
+                continue;
+
+            foreach (var key in layer1.Keys.ToArray())
+            {
+                if (hiddenGradients.TryGetValue(
+                    (action, key), out float gradient))
+                {
+                    layer1[key] -= learningRate * gradient;
+                }
+            }
+        }
+
+        return loss;
+    }*/
+
+    /*public float TrainOne(
+    Dictionary<(SlotFeature, string), Vector2> featureScore,
+    NeuralModel model,
+    string targetActionId,
+    float learningRate)
+    {
+        // 1. Forward
+        ForwardCache cache = new();
+        var logits = Forward(featureScore, model, cache);
+        return Backward(featureScore, model, cache, logits, targetActionId, learningRate);
+    }*/
+
+    public static Dictionary<string, float> SoftmaxSum(
+    Dictionary<string, Vector2> logits)
+    {
+        var probabilities = new Dictionary<string, float>();
+
+        if (logits.Count == 0)
+            return probabilities;
+
+        // 1. 각 Vector2를 합산하고 최대값 계산
+        var sums = logits.ToDictionary(
+            kv => kv.Key,
+            kv => kv.Value.x + kv.Value.y
+        );
+
+        float max = sums.Values.Max();
+
+        // 2. 지수 계산 및 합산
+        float total = 0f;
+
+        foreach (var (key, value) in sums)
+        {
+            float exp = MathF.Exp(value - max);
+            probabilities[key] = exp;
+            total += exp;
+        }
+
+        // 3. 정규화
+        foreach (string key in probabilities.Keys.ToArray())
+        {
+            probabilities[key] /= total;
+        }
+
+        return probabilities;
+    }
+
+    public static Dictionary<string, Vector2> Softmax(
+    Dictionary<string, Vector2> logits)
+    {
+        var probabilities = new Dictionary<string, Vector2>();
+
+        if (logits.Count == 0)
+            return probabilities;
+
+        float maxX = logits.Values.Max(v => v.x);
+        float maxY = logits.Values.Max(v => v.y);
+
+        float sumX = 0f;
+        float sumY = 0f;
+
+        foreach (var (key, logit) in logits)
+        {
+            float expX = MathF.Exp(logit.x - maxX);
+            float expY = MathF.Exp(logit.y - maxY);
+
+            probabilities[key] = new Vector2(expX, expY);
+
+            sumX += expX;
+            sumY += expY;
+        }
+
+        foreach (string key in probabilities.Keys.ToArray())
+        {
+            Vector2 p = probabilities[key];
+
+            probabilities[key] = new Vector2(
+                p.x / sumX,
+                p.y / sumY
+            );
+        }
+
+        return probabilities;
+    }
+
+    public static Dictionary<string, float> Softmax(
     Dictionary<string, float> logits)
     {
         var probabilities = new Dictionary<string, float>();
@@ -481,31 +883,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         return -MathF.Log(MathF.Max(probability, 1e-7f));
     }
 
-    public (float loss, bool correct) EvaluateOne(
-    Vector2[] scores,
-    Dictionary<(SlotFeature, string), Vector2> featureScore,
-    Dictionary<string, float[]> model,
-    string targetActionId)
-    {
-        var logits = ScoreMapToScore(scores, featureScore, model);
-        var probabilities = Softmax(logits);
-
-        float loss = CalculateLoss(probabilities, targetActionId);
-
-        string maxKey = null;
-        float maxValue = float.MinValue;
-
-        foreach (var item in probabilities)
-        {
-            if (item.Value > maxValue)
-            {
-                maxValue = item.Value;
-                maxKey = item.Key;
-            }
-        }
-
-        return (loss, maxKey == targetActionId);
-    }
+    
 
     /*public TestResult Test(List<TrainingSample> testSamples)
     {
@@ -584,12 +962,12 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         return result;
     }*/
 
-    private Dictionary<string, float> CalculateScores(string input)
+    private Dictionary<string, float> CalculateScore(string input, Func<Dictionary<string, int>, Dictionary<string, int>, List<ActionTrainingSample>, Dictionary<(SlotFeature, string), Vector2>> matcher)
     {
         if (string.IsNullOrWhiteSpace(input))
             return new Dictionary<string, float>();
 
-        if (weights == null || weights.Count == 0)
+        if (model == null || model.Count == 0)
             throw new InvalidOperationException(
                 "Model weights have not been initialized.");
 
@@ -603,9 +981,33 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         Dictionary<string, int> wordTf = new();
         FeatureScorer.PopulateTF(wordTf, words);
 
-        var (scores, featureScore) = slotMatcher.Match(charTf, wordTf, samples);
+        var featureScore = matcher(charTf, wordTf, samples);
 
-        return ScoreMapToScore(scores, featureScore, weights);
+        return ScoreMapToScore(featureScore, model);
+    }
+
+    private Dictionary<string, Dictionary<SlotFeature, float>> CalculateScores(string input, Func<Dictionary<string, int>, Dictionary<string, int>, List<ActionTrainingSample>, Dictionary<(SlotFeature, string), Vector2>> matcher)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return new Dictionary<string, Dictionary<SlotFeature, float>>();
+
+        if (model == null || model.Count == 0)
+            throw new InvalidOperationException(
+                "Model weights have not been initialized.");
+
+        string normalized = input.Normalize();
+
+        var grams = FeatureScorer.ExtractCharacterNGrams(normalized);
+        Dictionary<string, int> charTf = new();
+        FeatureScorer.PopulateTF(charTf, grams);
+
+        var words = FeatureScorer.TokenizeWords(normalized);
+        Dictionary<string, int> wordTf = new();
+        FeatureScorer.PopulateTF(wordTf, words);
+
+        var featureScore = matcher(charTf, wordTf, samples);
+
+        return ScoreVectorToFlatScore(featureScore, model);
     }
 
     public (string, string[], double) Predict(
@@ -614,7 +1016,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
     {
         var stopwatch = Stopwatch.StartNew();
 
-        var scores = CalculateScores(input);
+        var scores = CalculateScores(input, slotMatcher.Match5);
 
         stopwatch.Stop();
 
@@ -627,13 +1029,13 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         }
 
         var ranked = scores
-            .OrderByDescending(x => x.Value)
+            .OrderByDescending(x => x.Value.Values.Sum())
             .Take(Math.Max(1, top))
             .Select(x => new MatchResult(
                 x.Key,
-                samples.First(s => s.ActionId == x.Key).Feature,
-                0f, 0f, 0f, 0f,
-                x.Value))
+                samples.First(s => s.Feature[SlotFeature.Action] == x.Key).Feature,
+                x.Value,
+                x.Value.Values.Sum()))
             .ToList();
 
         return (
@@ -653,7 +1055,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
 
         foreach (TrainingSample sample in testSamples)
         {
-            Dictionary<string, float> logits = CalculateScores(sample.Text);
+            Dictionary<string, float> logits = CalculateScore(sample.Text, slotMatcher.Match5);
 
             if (logits.Count == 0)
                 continue;
@@ -676,8 +1078,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
 
             if (logits.TryGetValue(sample.Action, out float targetLogit))
             {
-                totalLoss +=
-                    Math.Log(sumExp) + maxLogit - targetLogit;
+                totalLoss += Math.Log(sumExp) + maxLogit - targetLogit;
             }
             else
             {
@@ -695,39 +1096,123 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         return result;
     }
 
-    /*public void Test2(string currentInput, string trueLabel)
+    /*public TestResult Test(List<TrainingSample> testSamples)
     {
-        string current = currentInput.Normalize();
+        TestResult result = new();
 
-        List<string> grams = FeatureScorer.ExtractCharacterNGrams(current);
-        Dictionary<string, int> charTf = new();
-        FeatureScorer.PopulateTF(charTf, grams);
+        if (testSamples == null || testSamples.Count == 0)
+            return result;
 
-        string[] words = FeatureScorer.TokenizeWords(current);
-        Dictionary<string, int> wordTf = new();
-        FeatureScorer.PopulateTF(wordTf, words);
+        foreach (TrainingSample sample in testSamples)
+        {
+            Dictionary<string, Dictionary<SlotFeature, float>> logits = CalculateScores(sample.Text, slotMatcher.Match5);
 
-        var featureScore = slotMatcher.Match2(charTf, wordTf, samples);
+            if (logits.Count == 0)
+                continue;
 
-        var result = slotMatcher.GetBestMatch(featureScore);
+            result.TotalSamples++;
 
-        string bestIntend = result[SlotFeature.Intend].Item1;
-        string bestTarget = result[SlotFeature.Target].Item1;
-        string bestContext = result[SlotFeature.Context].Item1;
-        string bestAction = result[SlotFeature.Action].Item1;
+            string predictedId = logits.OrderByDescending(x => x.Value).First().Key;
 
-        string trueIntend = feature_table.GetValueOrDefault(trueLabel).Intend;
-        string trueTarget = feature_table.GetValueOrDefault(trueLabel).Target;
-        string trueContext = feature_table.GetValueOrDefault(trueLabel).Context;
-        string trueAction = trueLabel;
+            if (predictedId == sample.Action)
+                result.CorrectPredictions++;
+            else
+                result.IncorrectPredictions++;
+        }
 
-        bool intendCorrect = bestIntend == trueIntend;
-        bool targetCorrect = bestTarget == trueTarget;
-        bool contextCorrect = bestContext == trueContext;
-        bool actionCorrect = bestAction == trueAction;
+        if (result.TotalSamples > 0)
+        {
+            result.Accuracy = (double)result.CorrectPredictions / result.TotalSamples;
+        }
+
+        return result;
     }*/
 
-    public EvaluationResult Test2(List<TrainingSample> testSamples)
+    /*public TestResult Test(List<TrainingSample> testSamples)
+    {
+        TestResult result = new();
+
+        if (testSamples == null || testSamples.Count == 0)
+            return result;
+
+        double totalLoss = 0;
+
+        foreach (TrainingSample sample in testSamples)
+        {
+            string normalized = sample.Text.Normalize();
+
+            var grams = FeatureScorer.ExtractCharacterNGrams(normalized);
+            Dictionary<string, int> charTf = new();
+            FeatureScorer.PopulateTF(charTf, grams);
+
+            var words = FeatureScorer.TokenizeWords(normalized);
+            Dictionary<string, int> wordTf = new();
+            FeatureScorer.PopulateTF(wordTf, words);
+
+            // 1. Feature 추출
+            var featureScore = slotMatcher.Match2(
+                charTf,
+                wordTf,
+                samples
+            );
+
+            // 2. Forward
+            ForwardCache cache = new();
+
+            Dictionary<string, float> logits = Forward(
+                featureScore,
+                model,
+                cache
+            );
+
+            if (logits.Count == 0)
+                continue;
+
+            result.TotalSamples++;
+
+            // 3. Prediction
+            string predictedId = logits
+                .OrderByDescending(x => x.Value)
+                .First().Key;
+
+            if (predictedId == sample.Action)
+                result.CorrectPredictions++;
+            else
+                result.IncorrectPredictions++;
+
+            // 4. Stable Cross Entropy
+            float maxLogit = logits.Values.Max();
+
+            double sumExp = 0;
+
+            foreach (float logit in logits.Values)
+                sumExp += Math.Exp(logit - maxLogit);
+
+            if (logits.TryGetValue(sample.Action, out float targetLogit))
+            {
+                totalLoss +=
+                    Math.Log(sumExp) + maxLogit - targetLogit;
+            }
+            else
+            {
+                totalLoss += -Math.Log(1e-7);
+            }
+        }
+
+        // 5. Metrics
+        if (result.TotalSamples > 0)
+        {
+            result.Accuracy =
+                (double)result.CorrectPredictions / result.TotalSamples;
+
+            result.AverageLoss =
+                totalLoss / result.TotalSamples;
+        }
+
+        return result;
+    }*/
+
+    /*public EvaluationResult Test2(List<TrainingSample> testSamples)
     {
         EvaluationResult eval = new();
 
@@ -745,7 +1230,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
             Dictionary<string, int> wordTf = new();
             FeatureScorer.PopulateTF(wordTf, words);
 
-            var featureScore = slotMatcher.Match2(charTf, wordTf, samples);
+            var featureScore = slotMatcher.Match4(charTf, wordTf, samples);
 
             var result = slotMatcher.GetBestMatch(featureScore);
 
@@ -772,7 +1257,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
         }
 
         return eval;
-    }
+    }*/
 
     public void PrintTopConfusions(
         EvaluationResult eval,
@@ -814,7 +1299,7 @@ public class StatisticalMatcher : MonoBehaviour, ITrain
 
 public class EvaluationResult
 {
-    public int Total { get; set; }
+    public Dictionary<SlotFeature, int> Total { get; } = new();
 
     public Dictionary<SlotFeature, int> Correct { get; } = new();
 
@@ -828,7 +1313,7 @@ public class EvaluationResult
         string actual,
         string predicted)
     {
-        Total++;
+        Total.AddInto(feature, 1);
 
         if (actual == predicted)
         {
@@ -849,6 +1334,6 @@ public class EvaluationResult
 
     public double GetAccuracy(SlotFeature feature)
     {
-        return Total == 0 ? 0 : (double)Correct.GetValueOrDefault(feature) / Total;
+        return Total[feature] == 0 ? 0 : (double)Correct.GetValueOrDefault(feature) / Total[feature];
     }
 }

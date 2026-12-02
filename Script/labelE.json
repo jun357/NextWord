@@ -1,0 +1,387 @@
+{
+    "activate_my_card": {
+        "intend": "Manage",
+        "target": "Card",
+        "context": "SetupOrAction"
+    },
+    "age_limit": {
+        "intend": "Check",
+        "target": "Account",
+        "context": "LimitsOrEligibility"
+    },
+    "apple_pay_or_google_pay": {
+        "intend": "Manage",
+        "target": "Card",
+        "context": "SetupOrAction"
+    },
+    "atm_support": {
+        "intend": "Check",
+        "target": "Service",
+        "context": "StatusOrAvailability"
+    },
+    "automatic_top_up": {
+        "intend": "Manage",
+        "target": "TopUpAndExchange",
+        "context": "SetupOrAction"
+    },
+    "balance_not_updated_after_bank_transfer": {
+        "intend": "Resolve",
+        "target": "Account",
+        "context": "ErrorOrFailure"
+    },
+    "balance_not_updated_after_cheque_or_cash_deposit": {
+        "intend": "Resolve",
+        "target": "Account",
+        "context": "StatusOrAvailability"
+    },
+    "beneficiary_not_allowed": {
+        "intend": "Resolve",
+        "target": "Transfer",
+        "context": "SecurityOrRisk"
+    },
+    "cancel_transfer": {
+        "intend": "Manage",
+        "target": "Transfer",
+        "context": "SetupOrAction"
+    },
+    "card_about_to_expire": {
+        "intend": "Check",
+        "target": "Card",
+        "context": "StatusOrAvailability"
+    },
+    "card_acceptance": {
+        "intend": "Check",
+        "target": "Card",
+        "context": "StatusOrAvailability"
+    },
+    "card_arrival": {
+        "intend": "Check",
+        "target": "Card",
+        "context": "StatusOrAvailability"
+    },
+    "card_delivery_estimate": {
+        "intend": "Check",
+        "target": "Card",
+        "context": "GeneralOrOther"
+    },
+    "card_linking": {
+        "intend": "Manage",
+        "target": "Card",
+        "context": "GeneralOrOther"
+    },
+    "card_not_working": {
+        "intend": "Resolve",
+        "target": "Card",
+        "context": "ErrorOrFailure"
+    },
+    "card_payment_fee_charged": {
+        "intend": "Understand",
+        "target": "Transaction",
+        "context": "FeeOrRate"
+    },
+    "card_payment_not_recognised": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "SecurityOrRisk"
+    },
+    "card_payment_wrong_exchange_rate": {
+        "intend": "Resolve",
+        "target": "Transaction",
+        "context": "FeeOrRate"
+    },
+    "card_swallowed": {
+        "intend": "Resolve",
+        "target": "Card",
+        "context": "SecurityOrRisk"
+    },
+    "cash_withdrawal_charge": {
+        "intend": "Understand",
+        "target": "Transaction",
+        "context": "FeeOrRate"
+    },
+    "cash_withdrawal_not_recognised": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "SecurityOrRisk"
+    },
+    "change_pin": {
+        "intend": "Manage",
+        "target": "Security",
+        "context": "SetupOrAction"
+    },
+    "compromised_card": {
+        "intend": "SecurityAndAccount",
+        "target": "Card",
+        "context": "SecurityOrRisk"
+    },
+    "contactless_not_working": {
+        "intend": "Resolve",
+        "target": "Card",
+        "context": "ErrorOrFailure"
+    },
+    "country_support": {
+        "intend": "Check",
+        "target": "Service",
+        "context": "StatusOrAvailability"
+    },
+    "declined_card_payment": {
+        "intend": "Resolve",
+        "target": "Transaction",
+        "context": "ErrorOrFailure"
+    },
+    "declined_cash_withdrawal": {
+        "intend": "Resolve",
+        "target": "Transaction",
+        "context": "ErrorOrFailure"
+    },
+    "declined_transfer": {
+        "intend": "Resolve",
+        "target": "Transfer",
+        "context": "ErrorOrFailure"
+    },
+    "direct_debit_payment_not_recognised": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "GeneralOrOther"
+    },
+    "disposable_card_limits": {
+        "intend": "Check",
+        "target": "Card",
+        "context": "LimitsOrEligibility"
+    },
+    "edit_personal_details": {
+        "intend": "Manage",
+        "target": "Account",
+        "context": "SetupOrAction"
+    },
+    "exchange_charge": {
+        "intend": "Understand",
+        "target": "TopUpAndExchange",
+        "context": "FeeOrRate"
+    },
+    "exchange_rate": {
+        "intend": "Check",
+        "target": "TopUpAndExchange",
+        "context": "FeeOrRate"
+    },
+    "exchange_via_app": {
+        "intend": "Manage",
+        "target": "TopUpAndExchange",
+        "context": "SetupOrAction"
+    },
+    "extra_charge_on_statement": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "FeeOrRate"
+    },
+    "failed_transfer": {
+        "intend": "Resolve",
+        "target": "Transfer",
+        "context": "ErrorOrFailure"
+    },
+    "fiat_currency_support": {
+        "intend": "Check",
+        "target": "TopUpAndExchange",
+        "context": "StatusOrAvailability"
+    },
+    "get_disposable_virtual_card": {
+        "intend": "Manage",
+        "target": "Card",
+        "context": "LimitsOrEligibility"
+    },
+    "get_physical_card": {
+        "intend": "Manage",
+        "target": "Card",
+        "context": "GeneralOrOther"
+    },
+    "getting_spare_card": {
+        "intend": "Understand",
+        "target": "Card",
+        "context": "GeneralOrOther"
+    },
+    "getting_virtual_card": {
+        "intend": "Understand",
+        "target": "Card",
+        "context": "SetupOrAction"
+    },
+    "lost_or_stolen_card": {
+        "intend": "Report",
+        "target": "Card",
+        "context": "SecurityOrRisk"
+    },
+    "lost_or_stolen_phone": {
+        "intend": "Report",
+        "target": "Security",
+        "context": "SecurityOrRisk"
+    },
+    "order_physical_card": {
+        "intend": "Manage",
+        "target": "Card",
+        "context": "SetupOrAction"
+    },
+    "passcode_forgotten": {
+        "intend": "SecurityAndAccount",
+        "target": "Security",
+        "context": "ErrorOrFailure"
+    },
+    "pending_card_payment": {
+        "intend": "Check",
+        "target": "Transaction",
+        "context": "StatusOrAvailability"
+    },
+    "pending_cash_withdrawal": {
+        "intend": "Check",
+        "target": "Transaction",
+        "context": "StatusOrAvailability"
+    },
+    "pending_top_up": {
+        "intend": "Check",
+        "target": "TopUpAndExchange",
+        "context": "StatusOrAvailability"
+    },
+    "pending_transfer": {
+        "intend": "Check",
+        "target": "Transfer",
+        "context": "StatusOrAvailability"
+    },
+    "pin_blocked": {
+        "intend": "SecurityAndAccount",
+        "target": "Security",
+        "context": "LimitsOrEligibility"
+    },
+    "receiving_money": {
+        "intend": "Understand",
+        "target": "Transfer",
+        "context": "GeneralOrOther"
+    },
+    "Refund_not_showing_up": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "ErrorOrFailure"
+    },
+    "request_refund": {
+        "intend": "SecurityAndAccount",
+        "target": "Transaction",
+        "context": "GeneralOrOther"
+    },
+    "reverted_card_payment?": {
+        "intend": "Understand",
+        "target": "Transaction",
+        "context": "GeneralOrOther"
+    },
+    "supported_cards_and_currencies": {
+        "intend": "Check",
+        "target": "Service",
+        "context": "LimitsOrEligibility"
+    },
+    "terminate_account": {
+        "intend": "SecurityAndAccount",
+        "target": "Account",
+        "context": "GeneralOrOther"
+    },
+    "top_up_by_bank_transfer_charge": {
+        "intend": "Understand",
+        "target": "TopUpAndExchange",
+        "context": "FeeOrRate"
+    },
+    "top_up_by_card_charge": {
+        "intend": "Understand",
+        "target": "TopUpAndExchange",
+        "context": "FeeOrRate"
+    },
+    "top_up_by_cash_or_cheque": {
+        "intend": "Understand",
+        "target": "TopUpAndExchange",
+        "context": "GeneralOrOther"
+    },
+    "top_up_failed": {
+        "intend": "Resolve",
+        "target": "TopUpAndExchange",
+        "context": "ErrorOrFailure"
+    },
+    "top_up_limits": {
+        "intend": "Check",
+        "target": "TopUpAndExchange",
+        "context": "LimitsOrEligibility"
+    },
+    "top_up_reverted": {
+        "intend": "Understand",
+        "target": "TopUpAndExchange",
+        "context": "ErrorOrFailure"
+    },
+    "topping_up_by_card": {
+        "intend": "Manage",
+        "target": "TopUpAndExchange",
+        "context": "SetupOrAction"
+    },
+    "transaction_charged_twice": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "ErrorOrFailure"
+    },
+    "transfer_fee_charged": {
+        "intend": "Understand",
+        "target": "Transfer",
+        "context": "FeeOrRate"
+    },
+    "transfer_into_account": {
+        "intend": "Understand",
+        "target": "Transfer",
+        "context": "SetupOrAction"
+    },
+    "transfer_not_received_by_recipient": {
+        "intend": "Report",
+        "target": "Transfer",
+        "context": "ErrorOrFailure"
+    },
+    "transfer_timing": {
+        "intend": "Understand",
+        "target": "Transfer",
+        "context": "LimitsOrEligibility"
+    },
+    "unable_to_verify_identity": {
+        "intend": "SecurityAndAccount",
+        "target": "Security",
+        "context": "ErrorOrFailure"
+    },
+    "verify_my_identity": {
+        "intend": "SecurityAndAccount",
+        "target": "Security",
+        "context": "SetupOrAction"
+    },
+    "verify_source_of_funds": {
+        "intend": "SecurityAndAccount",
+        "target": "Account",
+        "context": "LimitsOrEligibility"
+    },
+    "verify_top_up": {
+        "intend": "SecurityAndAccount",
+        "target": "TopUpAndExchange",
+        "context": "SecurityOrRisk"
+    },
+    "virtual_card_not_working": {
+        "intend": "Resolve",
+        "target": "Card",
+        "context": "ErrorOrFailure"
+    },
+    "visa_or_mastercard": {
+        "intend": "Check",
+        "target": "Service",
+        "context": "GeneralOrOther"
+    },
+    "why_verify_identity": {
+        "intend": "Understand",
+        "target": "Security",
+        "context": "SecurityOrRisk"
+    },
+    "wrong_amount_of_cash_received": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "LimitsOrEligibility"
+    },
+    "wrong_exchange_rate_for_cash_withdrawal": {
+        "intend": "Report",
+        "target": "Transaction",
+        "context": "FeeOrRate"
+    }
+}
