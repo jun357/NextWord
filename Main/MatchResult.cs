@@ -1,39 +1,36 @@
+using System.Collections.Generic;
+using System.Text;
+
 public class MatchResult
 {
     public string ActionId;
-    public StatisticalFeature Feature;
-    public float IntendScore;
-    public float TargetScore;
-    public float ContextScore;
-    public float ActionScore;
+    public Dictionary<SlotFeature, string> Feature;
+    public Dictionary<SlotFeature, float> FeatureScore;
+    //public float ActionScore;
     public float FinalScore;
 
     public MatchResult(
         string actionId,
-        StatisticalFeature feature,
-        float intendScore,
-        float targetScore,
-        float contextScore,
-        float actionScore,
+        Dictionary<SlotFeature, string> feature,
+        Dictionary<SlotFeature, float> FeatureScore,
+        //float actionScore,
         float finalScore
     )
     {
         ActionId = actionId;
         Feature = feature;
-        IntendScore = intendScore;
-        TargetScore = targetScore;
-        ActionScore = actionScore;
-        ContextScore = contextScore;
+        this.FeatureScore = FeatureScore;
+        //ActionScore = actionScore;
         FinalScore = finalScore;
     }
 
     public override string ToString()
     {
-        return
-            $"ACTION={ActionId}({ActionScore:F3}) / " +
-            $"INTENT={Feature.Intend ?? "NULL"}({IntendScore:F3}) / " +
-            $"TARGET={Feature.Target ?? "NULL"}({TargetScore:F3}) / " +
-            $"CONTEXT={Feature.Context ?? "NULL"}({ContextScore:F3}) / " +
-            $"Final={FinalScore:F3} / ";
+        StringBuilder sb = new();
+        //sb.Append($"ACTION={ActionId}({ActionScore:F3}) / ");
+        foreach ((SlotFeature key, string value) in Feature)
+            sb.Append($"{key}={value}({FeatureScore[key]:F3}) / ");
+        sb.Append($"Final={FinalScore:F3} / ");
+        return sb.ToString();
     }
 }

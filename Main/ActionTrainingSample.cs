@@ -10,18 +10,19 @@ public static class Normalizer
 
 public sealed class ActionTrainingSample
 {
-    public string ActionId { get; }
-    public StatisticalFeature Feature { get; }
+    //public string ActionId { get; }
+    public Dictionary<SlotFeature, string> Feature { get; }
 
     public int sampleCount;
 
     public readonly Dictionary<string, float> charFRQ = new();
     public readonly Dictionary<string, float> wordFRQ = new();
 
-    public ActionTrainingSample(string action, StatisticalFeature feature)
+    public ActionTrainingSample(string action, Dictionary<SlotFeature, string> feature)
     {
-        ActionId = action;
-        Feature = feature;
+        //ActionId = action;
+        Feature = feature ?? new();
+        Feature[SlotFeature.Action] = action;
     }
 
     public void Populate(IReadOnlyList<string> ngram, IReadOnlyList<string> words)
